@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scoring de alto crecimiento · Red CITE (prototipo)</title>
+<meta name="description" content="Prototipo académico de un score de alto crecimiento para mipymes atendidas por la red CITE. Datos simulados.">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/plotly.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="eyebrow">Maestría en Inteligencia Artificial · UPC</div>
+    <h1>Scoring de alto crecimiento · Red CITE</h1>
+  </div>
+  <div class="badge-sim" title="Ninguna cifra de este tablero corresponde a empresas reales">Prototipo académico · datos simulados</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button class="tab active" data-tab="resumen" role="tab">Resumen de la cartera</button>
+  <button class="tab" data-tab="explorador" role="tab">Explorador de empresas</button>
+  <button class="tab" data-tab="simulador" role="tab">Simulador de capacidad</button>
+  <button class="tab" data-tab="validacion" role="tab">¿Funciona el modelo?</button>
+  <button class="tab" data-tab="acerca" role="tab">Acerca de</button>
+</nav>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <h2>Filtros de la cartera</h2>
+    <p class="hint">Cartera reciente: empresas atendidas por primera vez entre 2023 y 2025, puntuadas con el modelo final.</p>
+    <label>Modelo
+      <select id="f-modelo">
+        <option value="M3">Completo (M3: con vínculo ITP)</option>
+        <option value="M0">Base (M0: tamaño, antigüedad, sector)</option>
+      </select>
+    </label>
+    <label>Cohorte (año de primera atención)<select id="f-cohorte"></select></label>
+    <label>Macrorregión<select id="f-macro"></select></label>
+    <label>Departamento<select id="f-depto"></select></label>
+    <label>Cadena productiva<select id="f-cadena"></select></label>
+    <label>CITE de atención<select id="f-cite"></select></label>
+    <label>Tamaño (estrato)<select id="f-estrato"></select></label>
+    <label>Nivel del score<select id="f-nivel"></select></label>
+    <button id="btn-reset" class="btn-ghost">Limpiar filtros</button>
+    <div class="count" id="f-count"></div>
+  </aside>
+
+  <main>
+    <!-- RESUMEN -->
+    <section id="tab-resumen" class="panel active">
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head">
+            <h3>Mapa de la cartera</h3>
+            <select id="map-metric">
+              <option value="pct">% de empresas en nivel alto</option>
+              <option value="n">Número de empresas</option>
+              <option value="p">Probabilidad media</option>
+            </select>
+          </div>
+          <div id="map" class="chart tall"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Niveles por cadena productiva</h3></div>
+          <div id="bar-cadena" class="chart tall"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>CITE con más empresas en nivel alto</h3></div>
+        <div id="bar-cite" class="chart"></div>
+      </div>
+    </section>
+
+    <!-- EXPLORADOR -->
+    <section id="tab-explorador" class="panel">
+      <div class="grid-exp">
+        <div class="card">
+          <div class="card-head">
+            <h3>Empresas de la cartera</h3>
+            <div class="tools">
+              <input id="buscar" type="search" placeholder="Buscar ID (EMP-…)" aria-label="Buscar por ID">
+              <button id="btn-csv" class="btn">Descargar lista (CSV)</button>
+            </div>
+          </div>
+          <div class="table-wrap"><table id="tabla"><thead></thead><tbody></tbody></table></div>
+          <div class="pager" id="pager"></div>
+        </div>
+        <div class="card ficha" id="ficha">
+          <div class="empty">Selecciona una empresa de la tabla para ver su ficha y por qué tiene ese puntaje.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULADOR -->
+    <section id="tab-simulador" class="panel">
+      <div class="card intro">
+        <h3>Si el ITP puede hacer seguimiento a N empresas, ¿cuántas de alto crecimiento quedan dentro del grupo?</h3>
+        <p>Se usa la cohorte de prueba 2022, cuyo resultado a tres años ya se conoce (simulado). Se compara elegir las N empresas con mayor score frente a elegirlas al azar.</p>
+        <div class="sim-controls">
+          <label class="grow">Capacidad de seguimiento: <strong id="sim-n-label"></strong> empresas
+            <input type="range" id="sim-n" min="20" max="1800" step="10" value="300">
+          </label>
+          <label>Modelo
+            <select id="sim-modelo"></select>
+          </label>
+        </div>
+      </div>
+      <div class="kpis" id="sim-kpis"></div>
+      <div class="card">
+        <div class="card-head"><h3>Empresas de alto crecimiento capturadas según la capacidad</h3></div>
+        <div id="sim-chart" class="chart tall"></div>
+      </div>
+    </section>
+
+    <!-- VALIDACIÓN -->
+    <section id="tab-validacion" class="panel">
+      <div class="card intro">
+        <h3>Validación temporal: el modelo aprende de cohortes pasadas y se prueba en una cohorte posterior</h3>
+        <p>Resultados en la cohorte de prueba de cada origen. Con datos simulados las cifras son ilustrativas: muestran cómo se presentarán los resultados reales.</p>
+        <div class="sim-controls">
+          <label>Origen (fecha de puntuación)<select id="v-origen"></select></label>
+          <label>Familia de modelos<select id="v-familia"></select></label>
+          <label>Especificación<select id="v-spec"></select></label>
+        </div>
+      </div>
+      <div class="kpis" id="v-kpis"></div>
+      <div class="grid2">
+        <div class="card"><div class="card-head"><h3>Alto crecimiento observado por decil del score</h3></div><div id="v-deciles" class="chart"></div></div>
+        <div class="card"><div class="card-head"><h3>¿Cuánto suma cada bloque de datos? (AUC-PR)</h3></div><div id="v-bloques" class="chart"></div></div>
+      </div>
+      <div class="grid2">
+        <div class="card"><div class="card-head"><h3>Calibración: probabilidad estimada frente a observada</h3></div><div id="v-calib" class="chart"></div></div>
+        <div class="card"><div class="card-head"><h3>Variables que más pesan (modelo final)</h3></div><div id="v-imp" class="chart"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Hipótesis (origen 2022)</h3></div>
+        <div class="hyps" id="v-hyp"></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><h3>Auditoría por grupos (origen 2022)</h3><select id="v-eq"></select></div>
+          <div class="table-wrap"><table id="t-eq"></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Sensibilidad a la definición de alto crecimiento</h3></div>
+          <div class="table-wrap"><table id="t-def"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACERCA -->
+    <section id="tab-acerca" class="panel">
+      <div class="card prose">
+        <h3>Qué es este tablero</h3>
+        <p>Es un prototipo de cómo se verían los resultados de la tesis <em>«Scoring de alto crecimiento en mipymes atendidas por la red CITE del ITP mediante aprendizaje supervisado: desempeño predictivo, 2016–2025»</em> (Maestría en Inteligencia Artificial, UPC).</p>
+        <p><strong>Todos los datos son simulados.</strong> Las empresas, sus ventas, servicios y resultados se generaron con un programa que reproduce la estructura de variables de la propuesta. Los nombres de los CITE y de las cadenas productivas son referenciales. Ninguna cifra describe a empresas reales ni al desempeño real de la red CITE.</p>
+        <h3>Cómo funciona</h3>
+        <ul>
+          <li><strong>Variable objetivo:</strong> alto crecimiento si el límite inferior del tramo de ventas en el año 3 es al menos 1,728 veces el límite superior del tramo en el año 0 (más de 20 % anual durante tres años, criterio Eurostat-OCDE adaptado a tramos en UIT).</li>
+          <li><strong>Datos:</strong> cuatro bloques acumulativos: base (M0), estructural (M1), inserción en el mercado (M2) y vínculo con el ITP (M3).</li>
+          <li><strong>Modelos:</strong> regresión logística regularizada, random forest y gradient boosting (XGBoost), recalibrados en la cohorte de validación.</li>
+          <li><strong>Validación temporal:</strong> orígenes al cierre de 2020, 2021 y 2022; el modelo final (cierre de 2025) puntúa las cohortes 2023–2025.</li>
+          <li><strong>Niveles:</strong> alto = 10 % superior del score; medio = los dos deciles siguientes; bajo = el resto. Cortes fijados en la cohorte de validación.</li>
+          <li><strong>Explicaciones:</strong> valores SHAP del modelo final, agregados por variable.</li>
+        </ul>
+        <h3>Uso responsable</h3>
+        <p>El score es un insumo de diagnóstico y seguimiento de la cartera. No mide el efecto de los servicios ni debe usarse para negar servicios a ninguna empresa.</p>
+        <p class="small">Código: <a href="https://github.com/santiagozevallosq/scoring-itp">github.com/santiagozevallosq/scoring-itp</a>. Límites departamentales: <a href="https://github.com/juaneladio/peru-geojson">juaneladio/peru-geojson</a> (MPL-2.0).</p>
+      </div>
+    </section>
+  </main>
+</div>
+<footer class="foot">Prototipo académico con datos simulados · Eddy Santiago Zevallos Quispe y Jonathan Arturo Jurado Sandoval · Maestría en Inteligencia Artificial, UPC</footer>
+<script src="app.js"></script>
+</body>
+</html>
